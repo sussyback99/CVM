@@ -2,8 +2,8 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-**EN:** A tiny stack-based virtual machine written in pure C (~250 lines).
-**RUS:** Крошечная стековая виртуальная машина на чистом C (~250 строк).
+**EN:** A tiny stack-based virtual machine written in pure C (~373 lines).
+**RUS:** Крошечная стековая виртуальная машина на чистом C (~373 строки).
 
 ---
 
@@ -24,19 +24,25 @@
 
 **EN:**
 - 8-bit stack machine with intentional wrap-around arithmetic
-- 7 base opcodes + 7 blocking (`B_*`) variants
+- 14 base opcodes + 14 blocking (`B_*`) variants
+- Direct memory access (`LOAD` / `STORE`) over the bytecode itself
+- Self-modifying code via `STORE`
+- Unconditional jump (`JMP`)
 - Simple assembler with `#` comments and `@` (blocking) prefix
 - CLI with `-ss` / `--show-stack` flag
 - No dependencies beyond libc
-- ~250 lines of readable C
+- ~373 lines of readable C
 
 **RUS:**
 - 8-битная стековая машина с намеренным переполнением
 - 7 базовых опкодов + 7 блокирующих (`B_*`) вариантов
+- Прямой доступ к памяти (`LOAD` / `STORE`) поверх самого байткода
+- Самомодифицирующийся код через `STORE`
+- Безусловный прыжок (`JMP`)
 - Простой ассемблер с `#`-комментариями и префиксом `@` (блокировка)
 - CLI с флагом `-ss` / `--show-stack`
 - Никаких зависимостей кроме libc
-- ~250 строк читаемого C
+- ~373 строки читаемого C
 
 ---
 
@@ -71,14 +77,18 @@
 | Opcode | EN | RUS |
 |---|---|---|
 | `PUSH n` | Push `n` onto stack | Положить `n` на стек |
+| `POP` | Pop top of stack | Снять верхушку стека |
 | `ADD` | Pop 2, push `a + b` | Снять 2, положить `a + b` |
 | `SUB` | Pop 2, push `a - b` | Снять 2, положить `a - b` |
 | `MUL` | Pop 2, push `a * b` | Снять 2, положить `a * b` |
 | `DIV` | Pop 2, push `a / b` | Снять 2, положить `a / b` |
 | `PRINT` | Print top (peek) | Напечатать верх (без снятия) |
+| `STORE addr val` | Write `val` to memory at `addr` | Записать `val` в память по адресу `addr` |
+| `LOAD addr` | Push `in[addr]` onto stack | Положить `in[addr]` на стек |
+| `JMP addr` | Unconditional jump to `addr` | Безусловный прыжок на `addr` |
 | `HALT` | Stop execution | Остановить выполнение |
 
-**Blocking variants / Блокирующие варианты:** `@PUSH`, `@ADD`, `@SUB`, `@MUL`, `@DIV`, `@PRINT`, `@HALT`
+**Blocking variants / Блокирующие варианты:** `@PUSH`, `@POP`, `@ADD`, `@SUB`, `@MUL`, `@DIV`, `@PRINT`, `@STORE`, `@LOAD`, `@HALT`
 
 **EN:** Execute **only if the top of stack is not zero**. Otherwise skip.
 **RUS:** Выполняются **только если верхушка стека не равна нулю**. Иначе пропускаются.
@@ -116,15 +126,34 @@ Output / Вывод:
 
     42
 
+**Memory example / Пример с памятью:**
+
+    STORE 100 42    # write 42 to memory[100]
+    LOAD 100        # read it back
+    PRINT
+    HALT
+
+Output / Вывод:
+
+    42
+
+**Self-modifying code / Самомодифицирующийся код:**
+
+    STORE 0 HALT    # overwrite the first instruction with HALT
+    JMP 0           # jump there — stops immediately
+
+**EN:** After `JMP 0`, the VM executes the rewritten `HALT` at address 0.
+**RUS:** После `JMP 0` VM выполняет переписанный `HALT` по адресу 0.
+
 ---
 
 ## Use Cases / Применения
 
 ### 1. Mini scripts / Мини-скрипты
 
-**EN:** CVM is small enough to embed as a scripting engine for tiny tasks — configuration-driven computation, simple state machines, or educational demos. The 250-line footprint means you can read the whole thing in an evening and audit every instruction.
+**EN:** CVM is small enough to embed as a scripting engine for tiny tasks — configuration-driven computation, simple state machines, or educational demos. The ~373-line footprint means you can read the whole thing in an evening and audit every instruction.
 
-**RUS:** CVM достаточно мала, чтобы встраивать её как скриптовый движок для мелких задач — вычисления по конфигу, простые конечные автоматы, учебные демо. 250 строк означают, что вы прочитаете весь код за вечер и проверите каждую инструкцию.
+**RUS:** CVM достаточно мала, чтобы встраивать её как скриптовый движок для мелких задач — вычисления по конфигу, простые конечные автоматы, учебные демо. ~373 строки означают, что вы прочитаете весь код за вечер и проверите каждую инструкцию.
 
     # Simple counter with blocking halt
     PUSH 10
@@ -143,6 +172,7 @@ Output / Вывод:
 - Instruction dispatch via `switch` / Диспетчеризация инструкций через `switch`
 - 8-bit arithmetic and wrap-around / 8-битная арифметика и переполнение
 - Conditional execution (`B_*` opcodes) / Условное выполнение (опкоды `B_*`)
+- Direct memory access and self-modifying code / Прямой доступ к памяти и самомодифицирующийся код
 
 ### 3. Custom languages via lexer modification / Свои языки через изменение лексера
 
